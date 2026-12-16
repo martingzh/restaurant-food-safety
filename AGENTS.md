@@ -109,6 +109,8 @@ Every completed piece of implementation work requires a distinct review stage be
 
 Use GitHub Issues as the authoritative backlog and GitHub Projects as the work board. Do not create a competing `TODO.md` backlog.
 
+Use the [work item template](.github/ISSUE_TEMPLATE/work-item.md) for new issues. Follow its section order when creating issues through the connector or API as well as through GitHub's issue chooser.
+
 Workflow: **Inbox → Backlog → Ready → In progress → Review → Done**; use **Blocked** when work cannot advance. Ready means the maintainer has approved a sufficiently defined task, not just that an agent recommends it.
 
 - Before selecting work, inspect the roadmap, approved Ready items, dependencies, and duplicates. Within an explicitly authorized session, select approved work only; honor current priorities and avoid concurrent duplicate work.
