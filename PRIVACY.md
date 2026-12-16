@@ -2,11 +2,11 @@
 
 The project is in technical feasibility. This draft describes the planned extension and hosted lookup service. We will verify the deployed behavior and publish the applicable policy before public release.
 
-## Page access and lookups
+## Selected text and manual search
 
-Automatic lookup will require your permission for each supported site. The extension will process the listing locally and send only the minimum establishment details needed to find the official inspection record, such as a name, address or permit identifier. Manual search will work without access to the page you are viewing.
+When you choose **Look up food inspections** from Chrome’s context menu, the extension uses the text you selected to fill an editable draft in its side panel. Press **Search** to send the edited query and any city or county you choose to the project’s lookup service. Review the draft for private or unrelated text before submitting it. You can also type a query in the side panel.
 
-You will be able to disable automatic lookup and revoke site access. The extension will store preferences on your device. The service is designed to operate without accounts, advertising, tracking identifiers, browsing histories or retained lookup histories.
+The extension discards unused selection drafts and ignores page, frame, link and tab URLs supplied with browser events. It does not inspect pages or monitor navigation. The service is designed to operate without accounts, ads, tracking identifiers, browsing histories or retained search history. Before release, we will verify the Store and in-panel disclosures, consent flow, and Limited Use statement against the shipped behavior.
 
 ## Network metadata
 

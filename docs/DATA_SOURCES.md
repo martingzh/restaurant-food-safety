@@ -1,6 +1,6 @@
 # Bay Area data source inventory and feasibility
 
-**Version:** 0.3 | **Date:** 2026-12-15 | **Status:** Preliminary discovery inventory; no bulk ingestion or licensing audit completed
+**Version:** 0.4 | **Date:** 2026-12-15 | **Status:** Preliminary discovery inventory; no bulk ingestion or licensing audit completed
 
 ## 1. Geographic scope and staged plan
 The eventual scope is all nine Bay Area counties. Regulatory authority boundaries must be verified separately (Berkeley operates independently of Alameda County; other special jurisdictions, including airport or municipal authorities, require investigation). Public launch requires Santa Clara and at least one additional validated authority, preferably San Francisco. No claims of county-wide coverage until verified.
@@ -35,7 +35,7 @@ The [inspection catalog](https://data.sccgov.org/Health/SCC_DEH_Food_Data_INSPEC
 - [ ] Verify whether permit status is authoritative, current and safe to display. No inference from a missing record.
 - [ ] Measure counts, raw/normalized/compressed bytes, DB index size, import time, update volume, and estimated read load.
 - [ ] Test paginated fetch, schema drift, duplicate records, missing rows, corrections, hostile input, source outages and rollback.
-- [ ] Validate matching against manually labeled fixtures (chains, shared addresses, suite differences, renamed businesses, new operators, food trucks).
+- [ ] Document the official names and aliases, addresses, suites, permit IDs and operator periods available for distinguishing candidates. Measure missing fields. Use labeled selected-text and manual-search fixtures for chains, shared addresses, food trucks, renames and operator changes. Include cases requiring refinement or abstention.
 - [ ] Publish source capability matrix and known limitations; only enable validated fields and geography.
 
 ## 3. Proof-of-concept outputs
@@ -45,6 +45,8 @@ No dataset sizes, matching precision or hosting costs have been measured yet. Do
 
 ## 4. Security and data integrity
 Use approved source hosts, HTTPS, constrained redirects, bounded time/size/decompression and strict schema checks. Treat official text as untrusted input and render it safely. Stage data, preserve provenance, verify anomalies and publish atomically. Separate source-level failures. Store raw data only as needed and allowed. Review data publication for private or irrelevant fields; expose only approved public fields. Keep verified corrections audited and distinct from official findings. See ARCHITECTURE.md for security tests and threat model.
+
+Selected and typed queries are transient search inputs. The published establishment identities and historical associations come from official records and verified corrections. Evaluate candidate retrieval independently of record attribution.
 
 ## 5. Separation from the public request path
 Government fetching runs only in a separately authorized scheduled ingestion workload; consumer lookup and feedback requests never initiate arbitrary fetches or government API calls. Restrict ingestion egress to approved sources, validate redirects and bound request/decompression time and size, and keep ingestion credentials separate from API credentials. Source-specific rate limits and retries must not consume the public API resource budget. Include upstream failure, malicious data and source schema drift tests in Phase 0/1.
