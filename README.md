@@ -13,5 +13,8 @@ We plan to start with Santa Clara County and validate a second regulatory author
 - [Data sources](docs/DATA_SOURCES.md) lists candidate authorities and the evidence needed for each.
 - [Roadmap](docs/ROADMAP.md) defines phase milestones. [GitHub Issues](https://github.com/martingzh/restaurant-food-safety/issues) tracks the work.
 - [Engineering governance](AGENTS.md) covers approvals, testing and independent review.
+- [Contributing](CONTRIBUTING.md) explains how to propose, verify and submit a change.
+- [Draft privacy policy](PRIVACY.md) describes planned data handling for the extension and service.
+- [Security reporting](SECURITY.md) describes the private disclosure procedure and its current availability.
 
 The [Apache 2.0 license](LICENSE) covers the source code. Each authority's terms govern reuse of its records.
