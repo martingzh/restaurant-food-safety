@@ -2,7 +2,7 @@
 
 **Phase 0 — Technical feasibility.** This repository contains the specifications for a free, open-source Chrome extension. There is no installable build yet. Data source validation and Chrome feasibility are pending.
 
-The planned extension will let you select a restaurant name, open the side panel from Chrome’s context menu, review the query and choose a location after searching. You will also be able to search independently from the toolbar. Reports will link to official records and disclose gaps in coverage. They will not certify that an establishment is safe.
+Select a restaurant name and choose **Look up food inspections** in Chrome to search from the side panel. Confirm the location to see serious past findings alongside the latest inspection. Check more locations to compare them until you close the panel. You can also search from the toolbar. Reports link to official records, note gaps in coverage and give no safety certification.
 
 We plan to start with Santa Clara County and validate a second regulatory authority before public launch.
 

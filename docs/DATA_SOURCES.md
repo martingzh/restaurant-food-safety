@@ -31,7 +31,7 @@ The [inspection catalog](https://data.sccgov.org/Health/SCC_DEH_Food_Data_INSPEC
 - [ ] Document the official URL, approved access method, terms, license and attribution. Record dated evidence for bulk access, retention, transformation and redistribution separately.
 - [ ] Verify dates, continuity, gaps, publication cadence and corrections for each record type. Distinguish rolling expiry from withdrawal or outage. Apply the [PRD coverage rules](PRD.md#historical-coverage).
 - [ ] Identify stable establishment and event IDs, operator/permit periods, names, addresses, suite numbers, mobile identifiers and official report links.
-- [ ] Map official grades, classifications, violation descriptions, closure reasons and reopenings separately. Check for older unresolved orders independently. Missing events cannot prove a clean history, current closure or reopening.
+- [ ] Map official grades, classifications, violation descriptions, closure reasons and reopenings separately. Record whether the source explicitly designates repeat findings. Keep the original classification and its evidence. Check for older unresolved orders independently. Missing events cannot prove a clean history, current closure or reopening.
 - [ ] Verify whether permit status is authoritative, current and safe to display. No inference from a missing record.
 - [ ] Measure counts, raw/normalized/compressed bytes, DB index size, import time, update volume, and estimated read load.
 - [ ] Test paginated fetch, schema drift, duplicate records, missing rows, corrections, hostile input, source outages and rollback.
