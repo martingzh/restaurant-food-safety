@@ -1,15 +1,17 @@
 # Engineering architecture and security requirements
 
-**Version:** 0.3 | **Date:** 2026-12-15 | **Status:** Proposed design, not implemented or audited
+**Version:** 0.4 | **Date:** 2026-12-15 | **Status:** Proposed design, not implemented or audited
 
 ## 1. Architecture decisions
 A hosted PostgreSQL database and lightweight Go modular monolith centralize sanitization, normalization, deterministic classification, entity resolution, corrections and summary generation. Separate API and scheduled ingestion entrypoints share domain code. TypeScript + React + WXT is the proposed Chrome MV3 client stack, with framework-neutral modules. GitHub Actions is a candidate scheduler, not a committed provider. Avoid microservices, Redis, Kubernetes, paid geocoding and commercial APIs initially. Hosting remains TBD after sizing. A managed DDoS/WAF perimeter and lightweight gateway are required for public deployment; Cloudflare is the preferred candidate, not a vendor commitment. Gateway and edge functions may share one managed service. The Go origin independently enforces request and domain validation. No local bulk dataset downloads; only ephemeral session response cache, no persistent lookup history.
 
 ```mermaid
 flowchart TD
-  W[Untrusted website] --> E[Content script and site adapter]
-  E --> B[Extension background service]
-  B -->|HTTPS minimal identifiers or explicit feedback| C[Managed edge: DDoS protection and WAF]
+  W[Chrome context menu gesture] --> B[Extension service worker]
+  B -->|Validated selection for the invoking window| P[Native side panel]
+  P --> S[Comparison in panel memory]
+  T[Toolbar manual entry] --> P
+  P -->|HTTPS command or manual search, confirmed facility report or explicit feedback| C[Managed edge: DDoS protection and WAF]
   X[Other public callers] --> C
   C --> GW[Gateway: routes, limits, validation, quotas]
   GW -->|Authenticated TLS / private ingress| A[Go API: independent validation]
@@ -31,9 +33,13 @@ Feedback is a separate trust boundary, even if deployed in the same monolith. Co
 ## 2. Modularity and contracts
 - Source connectors handle transport/pagination/retries (Socrata, authorized exports, others); jurisdiction adapters map official schemas and declare coverage and capability metadata. Implement only required connectors initially.
 - Canonical domain holds establishment identity, operating period, inspection events, violations, permits, closures/reopenings, provenance and presentation rules.
-- Site adapters implement supports/detect/mount/unmount/navigation, with no classification or privileged browser API calls. Restrict automatic access to approved hosts and listing types under the [PRD website eligibility rules](PRD.md#website-eligibility). Check user settings and revocable browser permissions before reading the listing. Prefer inline placement, with floating placement only if independently approved and safe. If neither path is available, skip extraction, transmission and injection. Toolbar search uses user-entered identifiers without page access. Use isolated content scripts and Shadow DOM as styling isolation, not a security boundary.
+- Use Chrome MV3 with contextMenus and sidePanel. The static selection menu applies to HTTP(S) documents and skips editable contexts. Chrome 116 is the feasibility baseline for opening the panel directly from the menu gesture. Accept only bounded selected text and routing metadata. Ignore page, frame, link and tab URLs. Use no content scripts, website grants, activeTab, clipboard permission, script injection or navigation listeners. Allow cross-origin HTTPS requests only to the project API origin.
 - Browser adapters isolate permissions, messaging, storage and scheduler; WXT entrypoints glue these to portable packages. API contracts versioned via OpenAPI/JSON Schema, generated or validated in Go/TS. Presentation components depend on typed data, not backend storage.
-- Proposed repo: `apps/extension`, `packages/{domain,contracts,ui,site-adapters,browser-adapters}`, `backend/{cmd/api,cmd/ingest,internal/domain,internal/api,internal/ingestion,internal/connectors,internal/jurisdictions,internal/store,internal/review}`, `schemas`, `migrations`, `tests/fixtures`, `docs`, `.github/workflows`. No requirement to split every package before needed.
+- Proposed repo: `apps/extension`, `packages/{domain,contracts,ui,browser-adapters}`, `backend/{cmd/api,cmd/ingest,internal/domain,internal/api,internal/ingestion,internal/connectors,internal/jurisdictions,internal/store,internal/review}`, `schemas`, `migrations`, `tests/fixtures`, `docs`, `.github/workflows`. No requirement to split every package before needed.
+
+The selection command authorizes one search after local validation and successful delivery to the current panel. Bind the handoff to the current command and window. A newer command, opening manual search, clearing the panel or closing it invalidates pending handoffs and superseded searches. Discard abandoned or expired selections. Never replay a selection after a restart. Manual entry still requires **Search**. Confirm a facility before requesting findings, even for one candidate. See the [MVP decision](adr/0001-selection-search.md).
+
+Keep the active search separate from confirmed locations in panel memory. A new lookup cancels superseded candidate work. A report can update only its own still-present entry. A duplicate confirmation brings the existing entry into view. Removing an entry, clearing the comparison or closing the panel invalidates affected requests and ignores late replies. Keep previous confirmed locations visible during a new search or an unrelated report failure. Never send the comparison as a list.
 
 ## 3. Data model and lifecycle
 Tables: `jurisdictions`, `sources`, `facilities`, `operating_periods`, `facility_identifiers`, `inspections`, `violations`, `closures`, `permits` (when verified), `sync_runs`, `verified_corrections`, private `feedback`. Source-scoped IDs and stable canonical IDs; explicit source and event dates, version, last verified timestamp, original finding text/classification, links and coverage metadata. Unique constraints on source identifiers and deduplication keys; never match an operator by address alone. Closure resolution is explicit and not inferred from a missing row. Preserve verified unresolved closures beyond the display period for the correct operator. Define raw snapshot retention by data license and need.
@@ -45,15 +51,14 @@ Nightly: fetch approved source → stage → schema and semantic checks → map/
 ## 4. Proposed API contract
 | Endpoint | Method | Authorization | Purpose |
 |---|---|---|---|
-| /v1/lookup | POST | Public, bounded | Minimal restaurant identity; return matched/ambiguous/unknown and compact summary |
-| /v1/search | POST | Public, bounded | Name/address/permit and optional city/county; capped results |
+| /v1/search | POST | Public, bounded | Submitted name/address/permit and optional city/county. Return capped identity-only candidates and coverage context |
 | /v1/facilities/{id}/report | GET | Public, read-only | Canonical official public record detail |
 | /v1/feedback | POST | Public, restricted insert | Explicitly submitted structured correction |
 | /healthz | GET | Minimal public or internal | Generic liveness only; no secrets |
 | Maintainer review/correction | Internal tool or restricted endpoint | MFA-backed identity, scoped authorization | Review evidence and apply verified corrections |
 | Ingestion and migrations | Non-public workload | Separate scoped credential | Import or migrate only |
 
-POST for lookup/search keeps free-text identifiers out of URLs, not a privacy guarantee; disable body, query and identifier logging at every layer. No persistent API keys or signing secrets shipped to clients. Public client IDs, Origin/CORS and obfuscation are not authentication. CORS allow only needed origins where applicable; verify legitimate extension behavior but assume arbitrary non-browser callers. Read API returns public allowlisted fields only; no raw SQL, arbitrary filters, user-supplied fetch URLs, private feedback or admin data. Validate both requests and responses; bounded pagination, query cost and concurrency. Use context deadlines, parameterized SQL, generic errors, no stack traces. Rate-limit at ingress and endpoint, return 429 with retry hints; cap global consumption and cost; exact limits TBD after measurement. Disable redirect to arbitrary URLs and protect against SSRF. Public report links only approved HTTPS source destinations; treat all strings as untrusted.
+Keep free-text queries in POST bodies. Disable body, query and identifier logging at every layer. No persistent API keys or signing secrets shipped to clients. Public client IDs, Origin/CORS and obfuscation are not authentication. CORS allow only needed origins where applicable; verify legitimate extension behavior but assume arbitrary non-browser callers. Read API returns public allowlisted fields only; no raw SQL, arbitrary filters, user-supplied fetch URLs, private feedback or admin data. Validate both requests and responses; bounded pagination, query cost and concurrency. Use context deadlines, parameterized SQL, generic errors, no stack traces. Rate-limit at ingress and endpoint, return 429 with retry hints; cap global consumption and cost; exact limits TBD after measurement. Disable redirect to arbitrary URLs and protect against SSRF. Public report links only approved HTTPS source destinations; treat all strings as untrusted.
 
 ## 4.1 Protected ingress and defense-in-depth
 
@@ -72,10 +77,10 @@ No public request may bypass the gateway. Prefer private connectivity or a tunne
 
 | Resource | Starting value | Enforcement |
 |---|---:|---|
-| Lookup requests per IP | 60/min | Gateway + backend fallback |
-| Manual search requests per IP | 30/min | Gateway + backend fallback |
+| Consumer read requests per IP | 60/min | Gateway + backend fallback |
+| Search requests per IP, within the read limit | 30/min | Gateway + backend fallback |
 | Feedback submissions per IP | 5/hour | Gateway + backend fallback |
-| Lookup/search body | 4 KiB | Gateway and Go before decoding |
+| Search body | 4 KiB | Gateway and Go before decoding |
 | Feedback body | 8 KiB | Gateway and Go before decoding |
 | Search input | 200 characters | Go; cheap gateway check if supported |
 | Search results | 25 max | Go and SQL |
@@ -84,7 +89,7 @@ No public request may bypass the gateway. Prefer private connectivity or a tunne
 | DB connection pool | 10 per initial process | Go/DB; account for replica count |
 | Backend in-flight requests | 50 per initial process | Go; also enforce global budget |
 
-Tune via controlled load testing and account for shared IPs, mobile networks, IPv6 and legitimate bursts. Per-IP limits alone do not stop distributed abuse. Use aggregate request/work budgets, bounded instance counts, queue lengths, connection pools, per-route cost weighting and circuit breakers. A local per-process limiter is not a global limiter; enforce global quotas at a suitable shared/managed boundary or explicitly cap total instance capacity. Do not assume free WAF plans supply enough independent endpoint rules. Verify provider limits and select the simplest implementation that satisfies the release gates. Use 429 + Retry-After when throttled, 413 for oversized bodies, 405 for unsupported methods, 415 for invalid content type, 400 for invalid input and 503 for temporary overload. The client should use bounded backoff/jitter, no retry storms and a neutral unavailable state. Do not put a CAPTCHA in the automatic lookup flow.
+Tune via controlled load testing and account for shared IPs, mobile networks, IPv6 and legitimate bursts. Per-IP limits alone do not stop distributed abuse. Use aggregate request/work budgets, bounded instance counts, queue lengths, connection pools, per-route cost weighting and circuit breakers. A local per-process limiter is not a global limiter; enforce global quotas at a suitable shared/managed boundary or explicitly cap total instance capacity. Do not assume free WAF plans supply enough independent endpoint rules. Verify provider limits and select the simplest implementation that satisfies the release gates. Use 429 + Retry-After when throttled, 413 for oversized bodies, 405 for unsupported methods, 415 for invalid content type, 400 for invalid input and 503 for temporary overload. The client should use bounded backoff/jitter, no retry storms and a neutral unavailable state. Keep routine extension searches free of interactive challenges.
 
 ### Denial-of-wallet and privacy
 - Establish hard spend caps where supported, budget alerts, global quota cutoffs, fixed maximum capacity and a maintainer-controlled emergency disable switch for expensive routes; alerts alone are not caps. Measure all billable paths including edge/worker execution, origin compute, database, egress, logs and feedback storage. If hard caps are unavailable, document residual exposure and enforce application/provider resource caps before public launch.
@@ -96,14 +101,14 @@ Tune via controlled load testing and account for shared IPs, mobile networks, IP
 Run authorized tests only against local/staging or explicitly approved infrastructure. Test oversized/malformed/slow requests, wrong methods/content types, invalid fields, forged forwarding headers, direct-origin access and alternate hostnames, distributed synthetic traffic, feedback abuse, query deadlines and connection exhaustion. Verify both gateway rejection and independent Go rejection; test global quotas, emergency disable, budget alarms, 429/503 behavior, recovery, cache invalidation and no consumer query data in logs. Record configuration and reproducible evidence. Do not simulate volumetric attacks against third-party services.
 
 ## 5. Security threat model and verification matrix
-Assets: browser privileges, consumer privacy, public record integrity, correction data, production credentials, release signing/publishing accounts, infrastructure budget and availability. Adversaries: malicious web pages, compromised dependency/source, abusive API callers, spam/false correction submitters, compromised maintainer account. Trust boundaries: DOM→content script→background→network→API→DB; government source→ingestion→canonical DB; feedback→review→publication; contributor→CI→deployment. Revisit on every new source, site, endpoint, permission or provider.
+Assets: browser privileges, consumer privacy, public record integrity, correction data, production credentials, release signing/publishing accounts, infrastructure budget and availability. Adversaries: malicious web pages, compromised dependency/source, abusive API callers, spam/false correction submitters, compromised maintainer account. Trust boundaries: native selection gesture→service worker→local panel→network→API→DB; government source→ingestion→canonical DB; feedback→review→publication; contributor→CI→deployment. Revisit on every new source, browser surface, endpoint, permission or provider.
 
 | ID | Threat / boundary | Required mitigation | Verification / release evidence |
 |---|---|---|---|
-| SEC-01 | Page/script injection | Treat DOM/API strings as data; use text rendering, no unsafe HTML/eval, restrictive CSP, packaged code only; validate external links | Malicious HTML/URL fixtures; inspect MV3 package/CSP |
+| SEC-01 | Page/script injection | Treat selected text and API strings as data; use text rendering, no unsafe HTML/eval, restrictive CSP, packaged code only; validate external links | Malicious HTML/URL fixtures; inspect MV3 package/CSP |
 | SEC-02 | Privilege escalation through extension messaging | Typed allowlisted commands, sender/tab/frame validation, payload bounds, no arbitrary fetch or privileged action proxy; no external messaging unless justified | Forged sender, arbitrary command/URL and iframe tests |
-| SEC-03 | Excess host access | Document allowed operations and placements per site. Require narrow, revocable host permissions and optional per-host consent. Revoke on disable. No blanket access or unrelated fields | Review manifest and policy evidence. Test denied hosts, prohibited placements, grant and revocation during lookup. Confirm no automatic access on unsupported pages and manual search still works |
-| SEC-04 | Stale UI misattribution | Abort pending requests and clear results on navigation, disable or permission loss. Bind responses to the current establishment and navigation generation. Abstain on ambiguity | Rapid navigation/out-of-order response tests |
+| SEC-03 | Excess host access | Use the native selection event and restrict host permissions to the project HTTPS API origin | Inspect the packaged manifest. Exercise ordinary pages, editable contexts and unsupported surfaces. Verify toolbar fallback and zero page reads |
+| SEC-04 | Stale or cross-window attribution | Bind each accepted selection to the invoking window and active panel session. Keep confirmed entries separate from pending candidates. Discard undelivered selections, ignore late responses for discarded entries and never replay after worker restart | Exercise out-of-order handoffs, repeated gestures, two windows, tab changes, failed handoff, removal, clear, close and immediate reopen with replies pending |
 | SEC-05 | Interception | HTTPS only, certificate validation, TLS to DB, no insecure fallback; HSTS where applicable | Transport configuration and rejection tests |
 | SEC-06 | SQL injection / unsafe inputs | Typed schema, size/format bounds, parameterized SQL, fixed query shapes, sanitized errors | Fuzzing, injection tests, error response checks |
 | SEC-07 | Resource exhaustion / cost abuse | Rate/size/time/concurrency limits, bounded search and cache, cost controls; privacy-preserving short-lived abuse state only as necessary | Load and oversized-request tests; quotas/429 verified |
@@ -111,13 +116,13 @@ Assets: browser privileges, consumer privacy, public record integrity, correctio
 | SEC-09 | DB compromise | Restricted network access, TLS, encrypted storage/backups, separate read, feedback insert, ingestion, review and migration roles; no client DB access | Role privilege tests, network exposure review, restore exercise |
 | SEC-10 | Data poisoning / source SSRF | Allowlisted HTTPS government endpoints/redirects; no arbitrary URLs, schema validation, source ID/coverage checks, staged publishing and rollback | Malformed data, hostile redirect, duplicate and partial-import tests |
 | SEC-11 | False correction/spam | Explicit minimal payload, input limits, throttling, no attachments initially; manual evidence verification; audit changes; no auto-publish | Spam, unauthorized correction and audit regression tests |
-| SEC-12 | Browsing disclosure | No full URL/HTML, cookies, tracking SDKs or persistent lookup history; disable body/query logging, review ingress/CDN/provider logs and retention; feedback separate | Network capture and log configuration audit; synthetic privacy tests |
+| SEC-12 | Browsing disclosure | The menu command submits validated selected text. Manual search submits typed identifiers and chosen geography. Report requests use the selected canonical facility ID. Ignore event URLs and exclude page context, comparison state, cookies and tracking. Retain no lookup history. Disable body, query and identifier logging, review ingress/CDN/provider log retention and keep feedback separate | Network capture and log configuration audit; synthetic privacy tests for exactly one search on accepted commands and zero before invocation or after failed handoff. Verify pre-install disclosure and consent |
 | SEC-13 | Supply-chain compromise | Lockfiles, pinned CI actions by full SHA, review dependency changes, SCA/SAST/secret scans, SBOM, least privilege CI, untrusted PRs never receive prod secrets | CI evidence, dependency audit, workflow permissions review |
 | SEC-14 | Credentials/account takeover | Secret manager, scoped and rotated credentials, short-lived OIDC where supported, MFA/passkeys for maintainers and store publisher, protected release branches/environments | Secret scan, account/access review, credential rotation rehearsal |
 | SEC-15 | Deployment compromise | Separate dev/staging/prod, reviewed migration and release artifacts, protected production approval, trusted store distribution, rollback procedure | Staging security regression and rollback rehearsal |
 | SEC-16 | Outage or compromised source | Last known good validated records; source staleness display, alert maintainers, disable affected source/feature safely | Test failed ingestion, corrupt snapshots, API outages and different coverage periods. Verify gaps never imply clean history or current closure |
 | SEC-17 | Incident response | SECURITY.md private disclosure contact; triage, contain, revoke/rotate, repair, notify as applicable and document incident | Tabletop exercise before public release |
-| SEC-18 | Feedback privacy | Store only submitted record IDs, reason, version, optional details/evidence; no automatic page data; redact sensitive content; defined access/retention/deletion | Payload review and restricted access tests; retention policy before release |
+| SEC-18 | Feedback privacy | Store only submitted record IDs, reason, version, optional details/evidence; exclude other compared locations and automatic page data; redact sensitive content; defined access/retention/deletion | Payload review and restricted access tests; retention policy before release |
 | SEC-19 | Edge bypass / volumetric DDoS | Managed edge/WAF, all public routes through protected gateway, private/authenticated origin, trusted proxy headers | Verify alternate origin hostnames/IPs/ports fail; spoofed proxy headers rejected; review provider DDoS configuration |
 | SEC-20 | Gateway validation bypass | Go independently validates size, method, content type, schema, semantics and authorization; strict decoder and bounded work | Send invalid requests through gateway and directly to isolated backend test harness; assert rejection at both layers |
 | SEC-21 | Distributed resource and cost exhaustion | Global budgets plus per-route/IP limits, concurrency/pool/deadline caps, quota cutoffs, emergency disable, bounded caching | Controlled synthetic multi-client load, quota exhaustion, circuit breaker, billing controls and recovery evidence |
