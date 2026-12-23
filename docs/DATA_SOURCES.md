@@ -1,13 +1,13 @@
 # Bay Area data source inventory and feasibility
 
-**Version:** 0.4 | **Date:** 2026-12-15 | **Status:** Preliminary discovery inventory; no bulk ingestion or licensing audit completed
+**Version:** 0.5 | **Date:** 2026-12-22 | **Status:** Santa Clara published terms reviewed. Other authorities preliminary. No sample ingestion or measured coverage.
 
 ## 1. Geographic scope and staged plan
 The eventual scope is all nine Bay Area counties. Regulatory authority boundaries must be verified separately (Berkeley operates independently of Alameda County; other special jurisdictions, including airport or municipal authorities, require investigation). Public launch requires Santa Clara and at least one additional validated authority, preferably San Francisco. No claims of county-wide coverage until verified.
 
 | Authority | Candidate official source | Preliminary feasibility / next step |
 |---|---|---|
-| Santa Clara | [Open data catalog](https://data.sccgov.org/stories/s/SCC-DEH-Food-Facility-Inspections-Data/8ptb-6646/), [business](https://data.sccgov.org/Environment/SCC_DEH_Food_Data_BUSINESS/vuw7-jmjk), [inspections](https://data.sccgov.org/Health/SCC_DEH_Food_Data_INSPECTIONS/2u2d-8jej), [closure portal](https://eservices.sccgov.org/facilityinspection/Closure/) | First candidate. Verify feed windows, joins, reuse rights and access to closure and reopening records separately |
+| Santa Clara | [Feed description](https://data.sccgov.org/stories/s/SCC-DEH-Food-Facility-Inspections-Data/8ptb-6646/), [SCCDineOut](https://eservices.sccgov.org/facilityinspection) | [Rights and coverage review](#santa-clara-rights-and-coverage). Resolve sampling conditions before measuring continuity or joins. |
 | San Francisco | [DataSF](https://data.sf.gov/d/tvy3-wexg), [inspection lookup](https://inspections.myhealthdepartment.com/san-francisco) | Strong candidate; monthly publication previously identified; verify historical range, closures, permit fields and license |
 | Berkeley | [Inspection dataset](https://data.cityofberkeley.info/Health/Restaurant-Inspections/izax-e46a) | Structured candidate; validate current publication, completeness, closure records and municipal boundary |
 | Marin | [Open data](https://data.marincounty.gov/), [inspection portal](https://cdaportal2.marincounty.org/FoodInspectionSearch) | Promising; verify current machine-readable endpoints and complete event coverage |
@@ -20,11 +20,45 @@ The eventual scope is all nine Bay Area counties. Regulatory authority boundarie
 
 This inventory consolidates earlier discovery findings, not a fresh verification of every link or current system status. Socrata/SODA is a promising reusable connector for multiple open data portals; verify each endpoint, schema, pagination and terms. Publicly viewable does not necessarily mean bulk access or redistribution is allowed. No access-control bypass or unauthorized scraping.
 
-### Santa Clara preliminary evidence
+### Santa Clara rights and coverage
 
-Reviewed December 15, 2026. The [county feed description](https://data.sccgov.org/stories/s/SCC-DEH-Food-Facility-Inspections-Data/8ptb-6646/) describes daily updates and a rolling two-year snapshot under FEED_INFO. The [closure portal](https://eservices.sccgov.org/facilityinspection/Closure/) lists six months of closure activity. These descriptions do not establish actual continuity, reopening coverage, operator identity or permission to retain and republish records. Check sanctioned exports and any authorized archives before claiming coverage.
+**Reviewed 2026-12-22 for [#2](https://github.com/martingzh/restaurant-food-safety/issues/2).** This date applies to all evidence below. [#5](https://github.com/martingzh/restaurant-food-safety/issues/5) can inspect public documentation and schemas and consult public reports manually. **Hold sample downloads, storage, normalization and publication** pending the decisions below. This review used published sources only. No samples were collected or records requested.
 
-The [inspection catalog](https://data.sccgov.org/Health/SCC_DEH_Food_Data_INSPECTIONS/2u2d-8jej) labels the inspection identifier `inspection_id` but lists `inpsection_id` as its API field. Verify the actual join against the authorized violation feed. The [business catalog](https://data.sccgov.org/Environment/SCC_DEH_Food_Data_BUSINESS/vuw7-jmjk) does not document operator periods. Seek evidence of continuity before attributing historical events.
+The County of Santa Clara Department of Environmental Health (DEH) oversees [retail food safety](https://data.sccgov.org/stories/s/Ensuring-Food-Safety-in-Santa-Clara-County-by-Part/s6j5-3xd2/) across Santa Clara County, including restaurants, markets, schools, events, trucks and carts. This describes regulatory scope. Inclusion of every facility type, municipality or special jurisdiction (including airports) in each source remains unverified.
+
+#### Access and reuse
+
+The [open data portal](https://data.sccgov.org/) links to the [County terms](https://www.santaclaracounty.gov/terms-of-use). The [acceptable use policy, §§2–5](https://www.santaclaracounty.gov/county-santa-clara-acceptable-use-policy) generally treats County information as public domain unless marked otherwise and allows lawful copying and distribution. **Prohibited** uses include unauthorized access, disruption and using third-party material without the owner's required permission. The [security policy](https://www.santaclaracounty.gov/county-santa-clara-security-policy) also bars bypassing controls.
+
+The linked catalog metadata reports read access and no specific license for the datasets below. Preserve the listed provider, source URL and review date. No mandatory credit format was found. The [County disclaimer, §§A–D](https://www.santaclaracounty.gov/county-santa-clara-disclaimers-policy) covers accuracy, changes without notice and indemnification. It identifies SCCgov.org as affiliated, but application of the portal's reuse terms to SCCDineOut reports is unconfirmed.
+
+| Source and provider | Bulk access | Retention | Transformation | Redistribution | #5 can do now |
+|---|---|---|---|---|---|
+| DEH [BUSINESS](https://data.sccgov.org/api/views/vuw7-jmjk), [INSPECTIONS](https://data.sccgov.org/api/views/2u2d-8jej), [VIOLATIONS](https://data.sccgov.org/api/views/wkaa-4ccv), [FEED_INFO](https://data.sccgov.org/api/views/itys-r3sp) | Export documented, bulk permission unconfirmed | Conditional copy, duration unspecified | Unknown | Conditional | Compare schemas and plan joins |
+| DEH [facility reports](https://eservices.sccgov.org/facilityinspection) and [closure list](https://eservices.sccgov.org/facilityinspection/Closure/) | Unknown, no documented bulk route found | Unknown | Unknown | Unknown | Manual reference only |
+| Consumer and Environmental Protection Agency (CEPA) [2017 inspections](https://data.sccgov.org/api/views/vip6-hb5z) and [2017 closure reasons](https://data.sccgov.org/api/views/pd7p-fb62) | Export documented, bulk permission unconfirmed | Conditional copy, duration unspecified | Unknown | Conditional | Check historical fields |
+| CEPA Information Services [2018](https://data.sccgov.org/api/views/c9cs-92dy), [2019](https://data.sccgov.org/api/views/ifjh-c2wb) and DEH Information Services [2020](https://data.sccgov.org/api/views/qgpi-33gi), [2021](https://data.sccgov.org/api/views/4k9d-9aaq) restaurant inspections | Export documented, bulk permission unconfirmed | Conditional copy, duration unspecified | Unknown | Conditional | Check historical fields |
+
+**Conditional** applies only to lawful copies of County material with no contrary notice. **Unknown** means the reviewed sources do not settle the operation. Neither status approves project use. For each catalog ID above, [Socrata documents](https://dev.socrata.com/docs/endpoints.html) the export pattern `https://data.sccgov.org/api/v3/views/{id}/export.csv` and authenticated or token-based queries. No export was tested or recurring access terms confirmed.
+
+**Before sampling**, the maintainer must review the indemnification risk and confirm the applicable terms, approved access method and limits, permitted fields, local retention period and basis for normalization. Exclude unverified third-party content and unnecessary personal information, especially free text. Decide redistribution separately before sharing samples or reports. Do not scrape SCCDineOut or contact DEH without authorization.
+
+#### Published coverage
+
+The [DEH feed description](https://data.sccgov.org/stories/s/SCC-DEH-Food-Facility-Inspections-Data/8ptb-6646/) describes daily updates to all four datasets and a rolling two-year snapshot under FEED_INFO. It provides no independent continuity guarantee. [SCCDineOut](https://eservices.sccgov.org/facilityinspection) warns of possible lag and dates its inspection data. It gives no separate closure or reopening refresh schedule.
+
+| Record | Stated history and cadence | What remains unverified |
+|---|---|---|
+| Inspections | Daily feed, two-year snapshot described above | Actual dates and gaps. A red result records a closure at inspection time. |
+| Violations | Same daily feed, no separate window stated | No event date in the violation schema. Verify `VIOLATIONS.inspection_id` against `INSPECTIONS.inpsection_id` (displayed as `inspection_id`) before assigning dates. |
+| Closures | [Closure list](https://eservices.sccgov.org/facilityinspection/Closure/) states six months of activity, cadence unknown | Completeness and older unresolved orders. A red result alone cannot establish current status. |
+| Reopenings | Reopen dates appear alongside listed closures, independent window and cadence unknown | A blank date establishes neither ongoing closure nor reopening. |
+
+**Archives.** The annual inspection tables above have placard and score fields but no violation details or reopening dates. The 2017 closure table lists suspension date, facility name and reason. No update schedule, intervening archive establishing a third consecutive year, or complete register of outstanding orders surfaced in the [County catalog](https://data.sccgov.org/browse?q=inspection). The [DEH public records process](https://deh.santaclaracounty.gov/i-want/request-public-records) is a possible route for older orders, subject to separate approval and review of any response.
+
+**Corrections and withdrawals.** For all four record types, the County disclaimer allows for changes or removal without notice. No source-specific correction log, withdrawal signal or timing commitment was found. Verify changes against official evidence. Expiry or disappearance alone proves no withdrawal or resolution. Preserve verified older unresolved orders for the correct operator. BUSINESS lacks operating periods, so matching an address alone is insufficient.
+
+**Coverage decision.** Seek three years each for inspections and violations. Neither meets the [two-year minimum](PRD.md#historical-coverage) on verified evidence yet. After authorization, #5 must measure both independently, report closure and reopening ranges separately and escalate short or unverified core coverage before enabling Santa Clara.
 
 ## 2. Per-source acceptance checklist
 - [ ] Confirm responsible authority, geographic boundaries, facility types, mobile units and gaps.
