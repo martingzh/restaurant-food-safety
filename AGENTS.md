@@ -129,6 +129,7 @@ Workflow: **Inbox → Backlog → Ready → In progress → Review → Done**; u
 - Name new issue branches `issue-<number>-<short-description>`, for example `issue-15-chrome-feasibility`.
 - Obtain approval before pushes, PR creation, merges, releases, or other remote mutations except section 9. Protect `main`; relevant CI checks must pass before merge. Never force-push, rewrite shared history, or delete branches/data without explicit authorization.
 - Treat documentation as code: update relevant specifications with behavior changes, keep them concise and distinguish proposed, implemented, and verified capabilities. Do not silently revise approved requirements.
+- For a versioned document, base the next version on the latest version merged into `main`. Use one increment for the entire proposed change. Keep it through edits, commits and review fixes. If the document's version on `main` advances before merge, recalculate from that version.
 - Record consequential decisions in `docs/adr/`: context, alternatives, decision/rationale, trade-offs, security/cost implications, verification, reconsideration conditions, and approval status. Obtain approval before implementation; supersede accepted ADRs rather than rewriting their history.
 - Maintain practical setup, debugging, extension, jurisdiction integration, deployment, and recovery guides as functionality exists. Keep reports in PR descriptions or proposed PR text; avoid standalone reports for every routine change. Never publish sensitive production data or private vulnerabilities.
 
