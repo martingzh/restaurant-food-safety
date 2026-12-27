@@ -126,7 +126,7 @@ Workflow: **Inbox → Backlog → Ready → In progress → Review → Done**; u
 ## 10. Git and documentation governance
 
 - Inspect the working tree before editing/staging; never overwrite unrelated changes. Agents may create local feature branches, stage their own work, and create cohesive local commits using Conventional Commits (e.g., `fix(matching): reject ambiguous identities`).
-- Name new issue branches `issue-<number>-<short-description>`, for example `issue-15-chrome-feasibility`.
+- Before the first repository edit for a numbered issue, run `git status --short --branch`. Switch to the existing issue branch or create `issue-<number>-<short-description>` from the intended base. Verify the active branch with `git branch --show-current`. If the intended branch cannot be used safely, resolve the blocker before editing.
 - Obtain approval before pushes, PR creation, merges, releases, or other remote mutations except section 9. Protect `main`; relevant CI checks must pass before merge. Never force-push, rewrite shared history, or delete branches/data without explicit authorization.
 - Treat documentation as code: update relevant specifications with behavior changes, keep them concise and distinguish proposed, implemented, and verified capabilities. Do not silently revise approved requirements.
 - For a versioned document, base the next version on the latest version merged into `main`. Use one increment for the entire proposed change. Keep it through edits, commits and review fixes. If the document's version on `main` advances before merge, recalculate from that version.
