@@ -1,6 +1,6 @@
 # Engineering architecture and security requirements
 
-**Version:** 0.4 | **Date:** 2026-12-15 | **Status:** Proposed design, not implemented or audited
+**Version:** 0.5 | **Date:** 2026-12-27 | **Status:** Proposed design, not implemented or audited
 
 ## 1. Architecture decisions
 A hosted PostgreSQL database and lightweight Go modular monolith centralize sanitization, normalization, deterministic classification, entity resolution, corrections and summary generation. Separate API and scheduled ingestion entrypoints share domain code. TypeScript + React + WXT is the proposed Chrome MV3 client stack, with framework-neutral modules. GitHub Actions is a candidate scheduler, not a committed provider. Avoid microservices, Redis, Kubernetes, paid geocoding and commercial APIs initially. Hosting remains TBD after sizing. A managed DDoS/WAF perimeter and lightweight gateway are required for public deployment; Cloudflare is the preferred candidate, not a vendor commitment. Gateway and edge functions may share one managed service. The Go origin independently enforces request and domain validation. No local bulk dataset downloads; only ephemeral session response cache, no persistent lookup history.
@@ -101,6 +101,8 @@ Tune via controlled load testing and account for shared IPs, mobile networks, IP
 Run authorized tests only against local/staging or explicitly approved infrastructure. Test oversized/malformed/slow requests, wrong methods/content types, invalid fields, forged forwarding headers, direct-origin access and alternate hostnames, distributed synthetic traffic, feedback abuse, query deadlines and connection exhaustion. Verify both gateway rejection and independent Go rejection; test global quotas, emergency disable, budget alarms, 429/503 behavior, recovery, cache invalidation and no consumer query data in logs. Record configuration and reproducible evidence. Do not simulate volumetric attacks against third-party services.
 
 ## 5. Security threat model and verification matrix
+See the [Phase 0 threat model and privacy assessment](THREAT_MODEL.md) for walkthroughs, data handling, evidence owners and open gates.
+
 Assets: browser privileges, consumer privacy, public record integrity, correction data, production credentials, release signing/publishing accounts, infrastructure budget and availability. Adversaries: malicious web pages, compromised dependency/source, abusive API callers, spam/false correction submitters, compromised maintainer account. Trust boundaries: native selection gesture→service worker→local panel→network→API→DB; government source→ingestion→canonical DB; feedback→review→publication; contributor→CI→deployment. Revisit on every new source, browser surface, endpoint, permission or provider.
 
 | ID | Threat / boundary | Required mitigation | Verification / release evidence |
